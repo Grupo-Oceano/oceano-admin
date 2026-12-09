@@ -72,6 +72,12 @@ export const STRATEGIES: Record<PropertyStrategy, string> = {
   oceano_managed: "Managed by Oceano (keyed into Escapia)",
 };
 
+/** Short strategy names for tables. */
+export const STRATEGY_SHORT: Record<PropertyStrategy, string> = {
+  self_managed: "Self-managed",
+  oceano_managed: "Oceano-managed",
+};
+
 export const ESCAPIA_SECTIONS: Record<EscapiaKeyingSectionId, string> = {
   unit: "Unit",
   address: "Address",
