@@ -1,7 +1,9 @@
 # Plan: RockyPoint.net module, phase A (staff screens without partner billing)
 
-Status: **planned, not started** (2026-12-08; revised the same day after review, see
-[Review notes](#7-review-notes)). Contract doc:
+Status: **A1 (RPN admin API) built** on rockypoint-net branch `feat/rpn-admin-api-phase-a` (from `dev`,
+not merged; see [As built](#8-as-built-a1-rpn-admin-api) for the deviations from this contract). A2–A6
+(oceano-admin screens) not started. Planned 2026-12-08; revised the same day after review, see
+[Review notes](#7-review-notes). Contract doc:
 [../architecture/multi-site-admin.md](../architecture/multi-site-admin.md). Format reference:
 [rentals-pazifica-modules.md](rentals-pazifica-modules.md).
 
@@ -382,8 +384,8 @@ Response (`AdminPartnerDetail`):
   ],
   "listings": [
     { "id": "uuid", "name": "…", "slug": "…", "type": "property", "status": "approved",
-      "lifecycle": "live_self_managed", "area": { "slug": "las-conchas", "name": "Las Conchas" },
-      "createdAt": "…" }
+      "lifecycle": "live_self_managed", "strategy": "self_managed",
+      "area": { "slug": "las-conchas", "name": "Las Conchas" }, "createdAt": "…" }
   ],
   "listingsTruncated": false,
   "inquiryCount": 3
@@ -441,7 +443,7 @@ Response (`AdminListingDetail`) = list item fields plus:
   "visibility": {
     "public": false, "live": true,
     "listingApproved": true, "partnerActive": true, "partnerNotArchived": true,
-    "propertyVisible": true,
+    "propertyVisible": "true | false | null (null = not a property, n/a)",
     "subscription": "missing | paused | cancelled | ok"
   },
   "openReviewRequestId": "uuid | null",
@@ -450,6 +452,7 @@ Response (`AdminListingDetail`) = list item fields plus:
     "escapiaStatus": "pending", "escapiaUnitId": null, "escapiaSyncedAt": null,
     "assignee": { "id": "uuid", "name": "…", "email": "…" }, "assignedAt": "…",
     "linkFailure": { "escapiaUnitId": "U1", "failedAt": "…" },
+    "inEscapiaQueue": true,
     "bedrooms": 3, "bathrooms": 2, "maxOccupancy": 8, "houseRules": { "schemaVersion": 1 }
   },
   "images": [
@@ -564,7 +567,8 @@ equality would give a permanent `stale_plan`). Raw-SQL writes such as `billing:l
   `AdminRevalidateService` in `admin/` that calls `POST {WEB_INTERNAL_URL}/api/revalidate` with
   `{ tags }` (`revalidateBodySchema`, same `REVALIDATE_SECRET` and config as the existing job), run
   after commit through a small queue of its own registered inside `AdminModule` (job id
-  `admin-revalidate-plans-{planId}-{epochMs}`, 3 attempts, backoff), so a web outage doesn't fail the
+  `admin-revalidate-plans-{10 s window}`, delayed to the window's end so edits within it collapse
+  into one job; the BullMQ root defaults apply: 5 attempts, exponential backoff from 30 s), so a web outage doesn't fail the
   PATCH. If adding a queue to `AdminModule` turns out to need `app.module.ts`, fall back to a
   fire-and-forget call with one retry and a logged failure. Area and listing pages are not tagged
   and rely on the 3600 s time-based safety net (the toast says so, §1.8). A later change can switch to a tags variant of
@@ -572,14 +576,27 @@ equality would give a permanent `stale_plan`). Raw-SQL writes such as `billing:l
 - Audit: no table exists (D9): log a structured `Logger.log` line `{ event: "plan.updated", staffId,
   planId, before, after }` (changed fields only); an audit table is phase B (B8).
 
-## 3. OpenAPI: cut from phase A
+## 3. OpenAPI: served by the RPN API (A1)
 
-Not asked for, and it would touch Foundation-owned files (`apps/api/package.json` for an
-`openapi:admin` script, `ci.yml` for a diff gate) and add a bootstrap-built document. Phase A keeps
-today's convention: the shared zod schemas + interfaces in `@repo/shared/review` (`admin-*.ts`) and the
-local copy in oceano-admin's `src/features/rpn/contract.ts`, whose header lists every route. If drift
-becomes a real problem later, revisit (zod 4 `z.toJSONSchema` → `@nestjs/swagger`, document behind
-`StaffGuard`, committed JSON + CI diff, oceano-admin drift test), after the billing run has merged.
+Asked for after this plan was written, so A1 wires it (the earlier "cut" is superseded):
+
+- `GET /api/v1/admin/openapi.json` returns an OpenAPI 3 document of **`AdminModule` only** (every
+  `/api/v1/admin/*` route, the existing review/Escapia ones included; the openapi route itself is
+  excluded). Built once at bootstrap (`setupAdminOpenApi(app)` in `main.ts`, after prefix + versioning).
+- **Behind `StaffGuard` in every environment** (any staff role; 401 without a token). Not dev-only,
+  because it is the BFF's contract source (drift checks against staging need it); not public, because it
+  maps the whole staff surface. JSON only, no Swagger UI (the API's CSP is `default-src 'none'`).
+- Bearer auth declared as security scheme `site-token` (`http`/`bearer`/JWT) on every operation.
+- Query parameters and request bodies come from the **same zod schemas** that validate the request
+  (`z.toJSONSchema`, input side), so they can't drift: e.g. the `PATCH /admin/plans/:id` body has
+  `additionalProperties: false` and no `maxSlotsPerCategory`. Responses are documented by **name only**
+  (`AdminListingDetail` etc. in `@repo/shared/review`): they are TS interfaces with no runtime schema.
+  A later change can add zod response schemas if the BFF wants a generated client or a full drift test.
+- Dependency fix: the API had `@nestjs/swagger@12`, which requires Nest 12 and fails at runtime on the
+  API's Nest 11 (not only in jest). A1 pins `@nestjs/swagger@^11.4.8` (CommonJS, Nest 11). That is a
+  one-line `apps/api/package.json` + `bun.lock` change in a Foundation-owned file (D8): expect a trivial
+  merge conflict.
+- `contract.ts` in oceano-admin stays the BFF's typed copy; no CI diff gate yet (would touch `ci.yml`).
 
 ## 4. Phase B (billing-dependent; do NOT build in phase A)
 
@@ -726,3 +743,56 @@ latest intake payload; inquiry `q` in URLs noted.
   The admin-owned call is used now; switching later is noted in §2.9.
 - (8) The plan doesn't pick "through Cloudflare or not": D11 makes the limit independent of the route,
   which was the point. Whether `api-staging.rockypoint.net` is proxied was not verifiable from code.
+
+## 8. As built (A1, RPN admin API)
+
+rockypoint-net branch `feat/rpn-admin-api-phase-a`, based on `dev` @5521225 (not merged, D8). Shared
+contract: `packages/shared/src/review/admin-directory.ts` (overview, partners, listings, areas,
+inquiries) and `admin-plans.ts`, re-exported from `review/index.ts`. API: `apps/api/src/admin/`
+(`admin-directory.controller.ts`, `admin-plans.controller.ts`, `admin-{overview,partners,listings,
+inquiries,plans}.service.ts`, `admin-sql.ts`, `admin-revalidate*.ts`, `openapi/`),
+`apps/api/src/staff-auth/{staff-roles,staff-write-throttler.guard}.ts`.
+
+| Method | Path                   | Role      | Status codes                                                                                                                                    |
+| ------ | ---------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/admin/overview`      | any staff | 200, 401, 403 `staff_email_conflict`, 503                                                                                                       |
+| GET    | `/admin/partners`      | any staff | 200, 400 `validation_failed` / `invalid_cursor`, 401                                                                                            |
+| GET    | `/admin/partners/:id`  | any staff | 200, 400 (not uuid v4), 401, 404 `partner_not_found`                                                                                            |
+| GET    | `/admin/listings`      | any staff | 200, 400, 401                                                                                                                                   |
+| GET    | `/admin/listings/:id`  | any staff | 200, 400, 401, 404 `listing_not_found`                                                                                                          |
+| GET    | `/admin/areas`         | any staff | 200, 401                                                                                                                                        |
+| GET    | `/admin/inquiries`     | any staff | 200, 400, 401                                                                                                                                   |
+| GET    | `/admin/inquiries/:id` | any staff | 200, 400, 401, 404 `inquiry_not_found`                                                                                                          |
+| GET    | `/admin/plans`         | **admin** | 200, 401, 403 `admin_only`                                                                                                                      |
+| PATCH  | `/admin/plans/:id`     | **admin** | 200, 400, 401, 403 `admin_only`, 404 `plan_not_found`, 409 `stale_plan` / `plan_price_fixed` / `price_managed_by_stripe` / `plan_required`, 429 |
+| GET    | `/admin/openapi.json`  | any staff | 200, 401, 503 `openapi_not_built`                                                                                                               |
+
+Deviations from §2 (the contract above is updated where marked):
+
+- **Error bodies** are Nest's: `{ statusCode, message: "<code>", error }`; validation is
+  `{ message: "validation_failed", issues: [{ path, code }] }` (the existing `ZodValidationPipe`). A
+  non-uuid `:id` gives Nest's `ParseUUIDPipe` message, not a code. Filter uuids (`partnerId`,
+  `listingId`) failing validation are `validation_failed` (only `cursor` is `invalid_cursor`).
+- `StaffRolesGuard` answers `403 "<roles joined by _or_>_only"`, i.e. `admin_only` for the plan routes.
+- `visibility.propertyVisible` is **`null` for non-property listings** (the checklist shows "n/a"),
+  not `true`. `live` treats null as passing.
+- Listing detail `property.inEscapiaQueue` (new): true while the Escapia keying detail exists
+  (approved + oceano-managed + Escapia pending). Use it instead of re-deriving the rule in the BFF.
+- Partner detail `listings[].strategy` (new; null for non-properties). Partner detail `reviewHistory`
+  and listing detail `reviewRequests` are capped at 100 rows.
+- Images: `url` is `string | null` (an external row with no URL); order `sortOrder, createdAt, id`.
+- `public` is read from the `public_listings` view itself, so billing's past-grace rule (already in the
+  shared test DB's view) is honoured with no API change; `live` is the §2.2 rule only.
+- `GET /admin/partners` `state` filter compares the SQL derivation (`partnerStateSql`), which is
+  checked row by row against `derivePartnerOnboardingState` in the e2e suite.
+- Plans PATCH: `expectedUpdatedAt` matches if it equals the row's `updated_at` truncated to ms in SQL
+  **or** the value the API served (driver rounding of µs), so a raw-SQL `now()` never yields a false
+  `stale_plan`. A body that changes nothing writes nothing (no `updatedAt` bump, no revalidation, no
+  audit line). Price/`isActive` rules as §2.9. After commit: `cache.del('/api/v1/plans')`, the
+  debounced admin revalidate job (`plans` + the five `module:` tags), then
+  `Logger.log({ event: "plan.updated", staffId, planId, before, after })`.
+- Throttling (D11) as planned: `@SkipThrottle()` on every admin controller; `StaffWriteThrottlerGuard`
+  (60/min per staff id, `Retry-After` on 429) on every admin write, the existing review/Escapia writes
+  included (their per-IP `@Throttle` was removed).
+- OpenAPI is served (§3, rewritten). `@nestjs/swagger` pinned to `^11.4.8` (12 needs Nest 12).
+- Overview is cached 30 s per API instance, as planned.
