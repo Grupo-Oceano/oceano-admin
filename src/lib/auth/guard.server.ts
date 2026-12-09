@@ -99,7 +99,11 @@ export const sessionOf = (
 
 /** Why a section refuses the staff member; the section layout renders it in place of the page. */
 export type AccessDenied = {
-  reason: "owner_only" | "access_managers_only" | "no_site_access";
+  reason:
+    | "owner_only"
+    | "access_managers_only"
+    | "no_site_access"
+    | "site_admin_only";
   site?: string;
 };
 
@@ -136,6 +140,18 @@ export const requireSite =
   (site: string): RequestHandler =>
   async (ev) => {
     if (!siteRoleOf(ev, site)) deny(ev, { reason: "no_site_access", site });
+  };
+
+/**
+ * An admin-only page of a site module (e.g. the RPN plans editor): site role `admin` or `owner`. Runs after the
+ * module layout's `requireSite`, so a missing grant keeps its own reason. The site API checks the role again.
+ */
+export const requireSiteAdmin =
+  (site: string): RequestHandler =>
+  async (ev) => {
+    const role = siteRoleOf(ev, site);
+    if (role && role !== "admin" && role !== "owner")
+      deny(ev, { reason: "site_admin_only", site });
   };
 
 export const accessDeniedOf = (
