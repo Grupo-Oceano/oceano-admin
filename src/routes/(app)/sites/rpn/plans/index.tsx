@@ -221,6 +221,11 @@ const EditPlanDialog = component$<{ plan: AdminPlan | null }>(({ plan }) => {
           <input type="hidden" name="id" value={plan.id} />
           <input type="hidden" name="name" value={plan.name} />
           <input type="hidden" name="updatedAt" value={plan.updatedAt ?? ""} />
+          <input
+            type="hidden"
+            name="displayNameEsOriginal"
+            value={plan.displayNameEs ?? ""}
+          />
           <p class="text-sm text-gray-500 dark:text-gray-400">
             {plan.name} · {plan.billingCycle}. Plan identity, Stripe price and
             limits can't be changed here.

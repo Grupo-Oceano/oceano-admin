@@ -134,6 +134,48 @@ describe("planEditInput → planUpdateBody", () => {
     ).toMatchObject({ displayNameEs: "" });
   });
 
+  it("an unchanged Spanish name is left out, so the API keeps its provenance", () => {
+    // Machine or stale names stay as they are on an unrelated save, and an English rename can mark
+    // a human Spanish name stale (the API only does that when displayNameEs is absent).
+    for (const [displayNameEs, displayNameEsOriginal] of [
+      ["Pro", "Pro"],
+      [" Pro ", "Pro"],
+      ["", ""],
+      [undefined, ""],
+    ]) {
+      const body = planUpdateBody(
+        parse({ displayNameEs, displayNameEsOriginal }).data!,
+      );
+      expect("displayNameEs" in body).toBe(false);
+    }
+    expect(
+      "displayNameEs" in
+        planUpdateBody(
+          parse({ displayName: "Professional", displayNameEsOriginal: "Pro" })
+            .data!,
+        ),
+    ).toBe(false);
+  });
+
+  it("a changed Spanish name is sent, and clearing one sends ''", () => {
+    expect(
+      planUpdateBody(
+        parse({ displayNameEs: "Profesional", displayNameEsOriginal: "Pro" })
+          .data!,
+      ),
+    ).toMatchObject({ displayNameEs: "Profesional" });
+    expect(
+      planUpdateBody(
+        parse({ displayNameEs: "", displayNameEsOriginal: "Pro" }).data!,
+      ),
+    ).toMatchObject({ displayNameEs: "" });
+    expect(
+      planUpdateBody(
+        parse({ displayNameEs: "Pro", displayNameEsOriginal: "" }).data!,
+      ),
+    ).toMatchObject({ displayNameEs: "Pro" });
+  });
+
   it("a never-updated plan sends expectedUpdatedAt null", () => {
     expect(planUpdateBody(parse({ updatedAt: "" }).data!)).toMatchObject({
       expectedUpdatedAt: null,

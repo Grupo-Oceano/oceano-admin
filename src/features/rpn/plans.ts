@@ -51,6 +51,13 @@ export const planEditInput = z.object({
     .optional()
     .transform((v) => v ?? ""),
   /**
+   * The Spanish name the form was opened with ("" when none). The API treats a present `displayNameEs` as a
+   * human edit (it turns a machine translation into a human one, and un-stales a stale human one), and only
+   * marks the Spanish name stale on an English rename when `displayNameEs` is left out. So it is sent only
+   * when the admin changed it. Absent (an older form) means "unknown": the value is sent as before.
+   */
+  displayNameEsOriginal: z.string().trim().max(200).optional(),
+  /**
    * Decimal dollars. Absent (a disabled field: free plans, Stripe-linked plans) or blank means "unchanged".
    */
   priceUsd: z
@@ -82,15 +89,19 @@ export type PlanEditInput = z.infer<typeof planEditInput>;
 
 /**
  * The PATCH body for a validated form. Every editable field is sent (the API ignores unchanged values),
- * except the ones a free plan (`trial`, `basic`) locks: its price and its active flag are disabled in the
- * form, so they aren't posted and must not read as "0" or "inactive".
+ * except:
+ * - the ones a free plan (`trial`, `basic`) locks: its price and its active flag are disabled in the form,
+ *   so they aren't posted and must not read as "0" or "inactive";
+ * - the Spanish name when it is unchanged, so the API keeps its translation provenance (machine vs human,
+ *   stale) instead of reading it as a human edit.
  */
 export function planUpdateBody(input: PlanEditInput): AdminPlanUpdateBody {
   const free = isFreePlanName(input.name);
+  const esChanged = input.displayNameEs !== input.displayNameEsOriginal;
   return {
     expectedUpdatedAt: input.updatedAt,
     displayName: input.displayName,
-    displayNameEs: input.displayNameEs,
+    ...(esChanged ? { displayNameEs: input.displayNameEs } : {}),
     ...(!free && input.priceUsd !== undefined
       ? { priceUsdCents: input.priceUsd }
       : {}),
