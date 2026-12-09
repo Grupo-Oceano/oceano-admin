@@ -1,5 +1,6 @@
 import { component$ } from "@qwik.dev/core";
 import { Link, routeLoader$, type DocumentHead } from "@qwik.dev/router";
+import KeysetFooter from "~/components/modules/rpn/KeysetFooter";
 import { Badge, button, DataTable, type Column } from "~/components/ui";
 import { rpnLoaderOptions } from "~/features/rpn/actions.server";
 import {
@@ -135,36 +136,16 @@ export default component$(() => {
             ))}
           </nav>
         </div>
-        {(view.cursor || nextCursor) && (
-          <nav
-            q:slot="footer"
-            class="flex items-center justify-between gap-4 border-t border-gray-200 p-3 dark:border-gray-700"
-          >
-            {view.cursor ? (
-              <Link
-                href={reviewQueueHref({ ...view, cursor: "" })}
-                class={button({ intent: "secondary", size: "sm" })}
-              >
-                Back to first page
-              </Link>
-            ) : (
-              <span />
-            )}
-            {nextCursor && (
-              <Link
-                href={reviewQueueHref({ ...view, cursor: nextCursor })}
-                rel="next"
-                class={button({ intent: "secondary", size: "sm" })}
-                data-testid="review-next"
-              >
-                Next page
-                <span class="material-symbols-rounded" aria-hidden="true">
-                  chevron_right
-                </span>
-              </Link>
-            )}
-          </nav>
-        )}
+        <KeysetFooter
+          q:slot="footer"
+          firstHref={
+            view.cursor ? reviewQueueHref({ ...view, cursor: "" }) : null
+          }
+          nextHref={
+            nextCursor ? reviewQueueHref({ ...view, cursor: nextCursor }) : null
+          }
+          testId="review"
+        />
       </DataTable>
     </div>
   );
