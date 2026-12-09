@@ -102,6 +102,7 @@ const SUBSCRIPTION_DETAIL: Record<AdminSubscriptionCheck, string> = {
   missing: "No subscription row yet (billing setup creates it)",
   paused: "Subscription paused",
   cancelled: "Subscription cancelled",
+  past_due_expired: "Payment past due and the grace period has ended",
 };
 
 const check = (ok: boolean): CheckState => (ok ? "pass" : "fail");
@@ -124,7 +125,7 @@ export function visibilityChecks(
         v.propertyVisible === null ? "Only applies to properties" : undefined,
     },
     {
-      label: "Subscription present and not paused or cancelled",
+      label: "Subscription present, not paused or cancelled, and paid up",
       state: check(v.subscription === "ok"),
       detail: labelOf(SUBSCRIPTION_DETAIL, v.subscription),
     },
@@ -153,7 +154,9 @@ export function visibilitySummary(v: AdminListingDetail["visibility"]): {
       tone: "warning",
       detail: allPass
         ? "Every condition below passes, but RockyPoint.net still leaves it out for another reason (for example a lapsed payment)."
-        : "It would show, but it has no active subscription yet.",
+        : v.subscription === "past_due_expired"
+          ? "It would show, but its payment is past due and the grace period has ended."
+          : "It would show, but it has no active subscription yet.",
     };
   }
   return {

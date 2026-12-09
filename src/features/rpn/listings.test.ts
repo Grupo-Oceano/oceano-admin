@@ -172,6 +172,20 @@ describe("visibility checklist (D10)", () => {
     ).toBe("Not live");
   });
 
+  it("past due with the grace period over: the subscription row fails and says why", () => {
+    const v = {
+      ...visible,
+      public: false,
+      subscription: "past_due_expired" as const,
+    };
+    const rows = visibilityChecks(v);
+    expect(rows[4].state).toBe("fail");
+    expect(rows[4].detail).toMatch(/grace period has ended/);
+    const summary = visibilitySummary(v);
+    expect(summary.label).toBe("Live, not public");
+    expect(summary.detail).toMatch(/past due/);
+  });
+
   it("every row passes but the view leaves it out: says another reason", () => {
     expect(visibilitySummary({ ...visible, public: false }).detail).toMatch(
       /another reason/,

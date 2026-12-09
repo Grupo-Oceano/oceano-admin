@@ -384,7 +384,16 @@ export type AdminListingListItem = {
   updatedAt: string | null;
 };
 
-export type AdminSubscriptionCheck = "missing" | "paused" | "cancelled" | "ok";
+/**
+ * `past_due_expired`: past due with the grace period over (hidden by `public_listings` since partner portal
+ * M5); the API infers it when that is the only condition left that hides the listing.
+ */
+export type AdminSubscriptionCheck =
+  | "missing"
+  | "paused"
+  | "cancelled"
+  | "past_due_expired"
+  | "ok";
 
 export type AdminListingImage = {
   id: string;
