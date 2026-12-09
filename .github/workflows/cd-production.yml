@@ -1,6 +1,6 @@
 name: Build and Push Docker Image
 
-# Push to main → build oceanorentals/oceano-admin (semver + :latest, shared workflow) → deploy in Coolify
+# Push to main → build ghcr.io/grupo-oceano/oceano-admin (private GHCR package; semver + :latest, shared workflow) → deploy in Coolify
 # (project "Oceano Core Services" / production, app "Oceano Admin", on-prem). No staging app exists.
 on:
   push:
@@ -10,9 +10,14 @@ on:
 jobs:
   build:
     name: Build and Push oceano-admin Docker Image
+    # Pushes a private package to GHCR with this run's GITHUB_TOKEN.
+    permissions:
+      contents: read
+      packages: write
     uses: Grupo-Oceano/shared-workflows/.github/workflows/cd-production.yml@main
     with:
-      image: oceanorentals/oceano-admin
+      registry: ghcr.io
+      image: ghcr.io/grupo-oceano/oceano-admin
       major: "0"
       minor: "1"
       keep_versions: 5
