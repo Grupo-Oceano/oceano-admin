@@ -192,10 +192,13 @@ const EditPlanDialog = component$<{ plan: AdminPlan | null }>(({ plan }) => {
     if (value.failed) page.failedKey = page.openKey;
     else page.editId = null;
   });
-  const errors = update.value?.fieldErrors;
+  // The action store outlives a cancel and reopen: only show its last failure (field errors and message)
+  // in the dialog session that submitted it, never on the next plan opened.
+  const current = page.failedKey === page.openKey;
+  const errors = current ? update.value?.fieldErrors : undefined;
   // A failed save stays visible in the dialog (e.g. stale_plan: reload and try again), besides the toast.
   const failure =
-    update.value?.failed && page.failedKey === page.openKey
+    update.value?.failed && current
       ? (update.value as { message?: string }).message
       : undefined;
   const price = plan ? planPriceLock(plan) : null;
