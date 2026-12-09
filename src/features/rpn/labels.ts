@@ -1,5 +1,12 @@
 import type {
+  AdminEscapiaFilter,
+  AdminPartnerState,
+  AdminSort,
   EscapiaKeyingSectionId,
+  InquiryStatus,
+  ListingStatus,
+  ListingType,
+  ListingVisibility,
   ListingLifecycleState,
   PartnerOnboardingState,
   PropertyStrategy,
@@ -106,3 +113,60 @@ export const requestTone = (status: string) =>
     : status === "rejected"
       ? "danger"
       : "warning";
+
+// ---- Phase A: directory and overview ----
+
+/** Listing types as staff say them (the public modules: hotels, restaurants, activities, …). */
+export const LISTING_TYPE_LABEL: Record<ListingType, string> = {
+  property: "Properties",
+  restaurant: "Restaurants",
+  leisure: "Activities",
+  event: "Events",
+  attraction: "Attractions",
+};
+
+/** `listings.status` (for non-property listings, and filters). */
+export const LISTING_STATUS: Record<ListingStatus, string> = {
+  draft: "Draft",
+  pending_review: "Pending review",
+  approved: "Approved",
+  rejected: "Rejected",
+  archived: "Archived",
+};
+
+/** Plan D10: live = would show if subscribed; public = in `public_listings` now. */
+export const VISIBILITY_LABEL: Record<ListingVisibility, string> = {
+  live: "Live",
+  public: "Public now",
+  hidden: "Live, not public",
+};
+
+export const ESCAPIA_FILTER_LABEL: Record<AdminEscapiaFilter, string> = {
+  not_applicable: "Not in Escapia",
+  pending: "Waiting for keying",
+  linked: "Linked",
+  link_failed: "Link failed",
+};
+
+export const INQUIRY_STATUS: Record<InquiryStatus, string> = {
+  pending: "Pending",
+  viewed: "Viewed",
+  responded: "Responded",
+  closed: "Closed",
+};
+
+export const SORT_LABEL: Record<AdminSort, string> = {
+  newest: "Newest first",
+  oldest: "Oldest first",
+  name: "Name (A–Z)",
+};
+
+/** A partner state's Badge tone: approved success, rejected danger, archived muted, the rest warning. */
+export const partnerStateTone = (state: AdminPartnerState | string) =>
+  state === "approved"
+    ? "success"
+    : state === "rejected"
+      ? "danger"
+      : state === "archived"
+        ? "muted"
+        : "warning";

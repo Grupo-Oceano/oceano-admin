@@ -7,6 +7,16 @@ import {
 import {
   escapiaQueueHref,
   escapiaQueueQuery,
+  inquiriesApiQuery,
+  inquiriesHref,
+  inquiriesQuery,
+  listingsApiQuery,
+  listingsHref,
+  listingsQuery,
+  parseListingsView,
+  partnersApiQuery,
+  partnersHref,
+  partnersQuery,
   reviewQueueApiQuery,
   reviewQueueHref,
   reviewQueueQuery,
@@ -51,6 +61,168 @@ describe("review queue query", () => {
     ).toEqual({
       status: "open",
       subject: undefined,
+      cursor: undefined,
+      limit: 25,
+    });
+  });
+});
+
+describe("partners query", () => {
+  it("defaults, drops unknown values, bounds q", () => {
+    expect(partnersQuery.parse({})).toEqual({
+      state: "",
+      q: "",
+      sort: "newest",
+      cursor: "",
+    });
+    expect(
+      partnersQuery.parse({
+        state: "no_partner",
+        q: " a ",
+        sort: "x",
+        cursor: "1",
+      }),
+    ).toEqual({ state: "", q: "", sort: "newest", cursor: "" });
+    expect(partnersQuery.parse({ q: "x".repeat(101) }).q).toBe("");
+    expect(partnersQuery.parse({ q: "  Casa Sol  " }).q).toBe("Casa Sol");
+  });
+
+  it("writes canonical hrefs and maps the API query", () => {
+    expect(partnersHref({})).toBe("/sites/rpn/partners/");
+    expect(
+      partnersHref({ cursor: ID, sort: "name", q: "sol", state: "approved" }),
+    ).toBe(`/sites/rpn/partners/?state=approved&q=sol&sort=name&cursor=${ID}`);
+    expect(partnersHref({ sort: "newest" })).toBe("/sites/rpn/partners/");
+    expect(partnersApiQuery(partnersQuery.parse({}))).toEqual({
+      state: undefined,
+      q: undefined,
+      sort: "newest",
+      cursor: undefined,
+      limit: 25,
+    });
+  });
+});
+
+describe("listings query", () => {
+  it("defaults and keeps valid values", () => {
+    expect(listingsQuery.parse({})).toEqual({
+      type: "",
+      status: "",
+      visibility: "",
+      strategy: "",
+      escapia: "",
+      area: "",
+      partner: "",
+      q: "",
+      sort: "newest",
+      cursor: "",
+    });
+    const view = listingsQuery.parse({
+      type: "property",
+      status: "approved",
+      visibility: "hidden",
+      strategy: "oceano_managed",
+      escapia: "link_failed",
+      area: "Las-Conchas",
+      partner: ID.toUpperCase(),
+      q: "U-123",
+      sort: "oldest",
+      cursor: ID,
+    });
+    expect(view).toMatchObject({
+      area: "las-conchas",
+      partner: ID,
+      visibility: "hidden",
+      escapia: "link_failed",
+    });
+  });
+
+  it("drops bad values: area alphabet, partner uuid, unknown enums", () => {
+    expect(
+      listingsQuery.parse({
+        type: "hotel",
+        visibility: "secret",
+        area: "../x",
+        partner: "casa-sol",
+      }),
+    ).toMatchObject({ type: "", visibility: "", area: "", partner: "" });
+    expect(listingsQuery.parse({ area: "none" }).area).toBe("none");
+  });
+
+  it("strategy and escapia only apply to properties", () => {
+    expect(
+      parseListingsView({
+        type: "restaurant",
+        strategy: "self_managed",
+        escapia: "linked",
+      }),
+    ).toMatchObject({ type: "restaurant", strategy: "", escapia: "" });
+    expect(parseListingsView({ escapia: "linked" }).escapia).toBe("linked");
+  });
+
+  it("writes params in a fixed order and maps partner → partnerId", () => {
+    expect(
+      listingsHref({
+        cursor: ID,
+        sort: "name",
+        q: "sol",
+        partner: ID,
+        area: "none",
+        escapia: "pending",
+        strategy: "oceano_managed",
+        visibility: "live",
+        status: "approved",
+        type: "property",
+      }),
+    ).toBe(
+      `/sites/rpn/listings/?type=property&status=approved&visibility=live&strategy=oceano_managed&escapia=pending&area=none&partner=${ID}&q=sol&sort=name&cursor=${ID}`,
+    );
+    expect(listingsHref({ visibility: "live", type: "event" })).toBe(
+      "/sites/rpn/listings/?type=event&visibility=live",
+    );
+    const api = listingsApiQuery(
+      listingsQuery.parse({ partner: ID, area: "none" }),
+    );
+    expect(api).toEqual({
+      type: undefined,
+      status: undefined,
+      visibility: undefined,
+      strategy: undefined,
+      escapia: undefined,
+      area: "none",
+      partnerId: ID,
+      q: undefined,
+      sort: "newest",
+      cursor: undefined,
+      limit: 25,
+    });
+    expect(Object.keys(api)).not.toContain("partner");
+  });
+});
+
+describe("inquiries query", () => {
+  it("defaults, uuid filters, canonical href, API names", () => {
+    expect(inquiriesQuery.parse({ status: "spam", listing: "x" })).toEqual({
+      status: "",
+      partner: "",
+      listing: "",
+      q: "",
+      cursor: "",
+    });
+    const view = inquiriesQuery.parse({
+      status: "pending",
+      partner: ID,
+      listing: ID.toUpperCase(),
+      q: " ana@x.mx ",
+    });
+    expect(inquiriesHref({ ...view, cursor: ID })).toBe(
+      `/sites/rpn/inquiries/?status=pending&partner=${ID}&listing=${ID}&q=ana%40x.mx&cursor=${ID}`,
+    );
+    expect(inquiriesApiQuery(view)).toEqual({
+      status: "pending",
+      partnerId: ID,
+      listingId: ID,
+      q: "ana@x.mx",
       cursor: undefined,
       limit: 25,
     });

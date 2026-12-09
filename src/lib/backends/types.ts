@@ -16,3 +16,6 @@ export type ApiGetAllResponse<T> = {
   total: number;
   message: string;
 };
+
+/** A keyset-paged list (RockyPoint.net admin lists): pass `nextCursor` back as `cursor`; null = last page. */
+export type KeysetPage<T> = { items: T[]; nextCursor: string | null };

@@ -42,10 +42,16 @@ export default tseslint.config(
     },
   },
   // `*.server.ts` modules never reach the browser. Components may import their types only; routes,
-  // entries and other server modules use them for loaders, actions and middleware.
+  // entries and other server modules use them for loaders, actions and middleware. Unit tests run in
+  // node (vitest) and test those modules directly.
   {
     files: ["src/**/*.ts", "src/**/*.tsx"],
-    ignores: ["src/routes/**", "src/**/*.server.ts", "src/entry.*"],
+    ignores: [
+      "src/routes/**",
+      "src/**/*.server.ts",
+      "src/entry.*",
+      "src/**/*.test.ts",
+    ],
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",

@@ -30,6 +30,20 @@ export const RPN_ERROR_CODES: Record<string, string> = {
   missing_token: "RockyPoint.net didn't receive your sign-in. Reload the page.",
   invalid_token:
     "RockyPoint.net rejected the Oceano Admin token. Its sign-in setup may be incomplete.",
+  admin_only: "Only RockyPoint.net admins can do this.",
+  partner_not_found: "This company doesn't exist.",
+  listing_not_found: "This listing doesn't exist.",
+  inquiry_not_found: "This inquiry doesn't exist.",
+  plan_not_found: "This plan no longer exists.",
+  stale_plan: "Someone else changed this plan. Reload and try again.",
+  price_managed_by_stripe:
+    "This plan's price is set in Stripe. Change it there (billing setup).",
+  plan_price_fixed: "Trial and Basic are always free.",
+  plan_required:
+    "Trial and Basic must stay active: every new listing is put on one of them.",
+  invalid_cursor:
+    "That page link is no longer valid. Start from the first page.",
+  validation_failed: "Some values weren't accepted. Check them and try again.",
   "RPN_API_URL is not configured":
     "RockyPoint.net's API address (RPN_API_URL) is not configured.",
 };
