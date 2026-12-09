@@ -10,6 +10,7 @@ import {
   inquiriesApiQuery,
   inquiriesHref,
   inquiriesQuery,
+  legacyReviewQueueRedirect,
   listingsApiQuery,
   listingsHref,
   listingsQuery,
@@ -52,10 +53,10 @@ describe("review queue query", () => {
   });
 
   it("builds canonical hrefs and the API query", () => {
-    expect(reviewQueueHref({ status: "open" })).toBe("/sites/rpn/");
+    expect(reviewQueueHref({ status: "open" })).toBe("/sites/rpn/reviews/");
     expect(
       reviewQueueHref({ status: "rejected", subject: "partner", cursor: ID }),
-    ).toBe(`/sites/rpn/?status=rejected&subject=partner&cursor=${ID}`);
+    ).toBe(`/sites/rpn/reviews/?status=rejected&subject=partner&cursor=${ID}`);
     expect(
       reviewQueueApiQuery({ status: "open", subject: "", cursor: "" }),
     ).toEqual({
@@ -64,6 +65,30 @@ describe("review queue query", () => {
       cursor: undefined,
       limit: 25,
     });
+  });
+});
+
+describe("legacy review queue links (plan D6)", () => {
+  const at = (path: string) =>
+    legacyReviewQueueRedirect(new URL(`http://x${path}`));
+
+  it("sends old queue URLs to /sites/rpn/reviews/ with the same query", () => {
+    expect(at("/sites/rpn/?status=approved")).toBe(
+      "/sites/rpn/reviews/?status=approved",
+    );
+    expect(at(`/sites/rpn?subject=listing&cursor=${ID}`)).toBe(
+      `/sites/rpn/reviews/?subject=listing&cursor=${ID}`,
+    );
+    expect(at("/sites/rpn/?status=rejected&qloaders=1&qaction=x")).toBe(
+      "/sites/rpn/reviews/?status=rejected",
+    );
+  });
+
+  it("leaves the overview and every page below it alone (no loop)", () => {
+    expect(at("/sites/rpn/")).toBeNull();
+    expect(at("/sites/rpn/?foo=1")).toBeNull();
+    expect(at("/sites/rpn/reviews/?status=approved")).toBeNull();
+    expect(at("/sites/rpn/escapia/?status=x")).toBeNull();
   });
 });
 

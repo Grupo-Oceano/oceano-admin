@@ -14,7 +14,7 @@ describe("sanitizeReturnTo", () => {
       "/access/audit/?cursor=0b9a3c3e-1f2a-4c1d-9e1f-1234567890ab",
       "/sites/rpn/",
       "/sites/rpn/requests/0b9a3c3e-1f2a-4c1d-9e1f-1234567890ab/",
-      "/sites/rpn/?status=approved&subject=listing",
+      "/sites/rpn/reviews/?status=approved&subject=listing",
       "/leads/?offset=10&take=25",
     ]) {
       expect(sanitizeReturnTo(ok)).toBe(ok);
@@ -48,15 +48,17 @@ describe("sanitizeReturnTo", () => {
   it("returnPathOf drops the router's internal params", () => {
     expect(
       returnPathOf(
-        new URL("http://x/sites/rpn/?status=approved&qaction=abc&qloaders=1"),
+        new URL(
+          "http://x/sites/rpn/reviews/?status=approved&qaction=abc&qloaders=1",
+        ),
       ),
-    ).toBe("/sites/rpn/?status=approved");
+    ).toBe("/sites/rpn/reviews/?status=approved");
     expect(returnPathOf(new URL("http://x/auth/sign-in/"))).toBe("/");
   });
 
   it("loginUrl encodes a sanitized returnTo", () => {
-    expect(loginUrl("/sites/rpn/?status=rejected")).toBe(
-      "/auth/login/?returnTo=%2Fsites%2Frpn%2F%3Fstatus%3Drejected",
+    expect(loginUrl("/sites/rpn/reviews/?status=rejected")).toBe(
+      "/auth/login/?returnTo=%2Fsites%2Frpn%2Freviews%2F%3Fstatus%3Drejected",
     );
     expect(loginUrl("https://evil.example")).toBe("/auth/login/?returnTo=%2F");
   });

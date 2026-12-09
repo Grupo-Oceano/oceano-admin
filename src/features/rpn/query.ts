@@ -50,7 +50,7 @@ const opt = <T extends string>(value: T | ""): T | undefined =>
   value === "" ? undefined : value;
 
 /**
- * `/sites/rpn/?status=&subject=&cursor=` (the URL is the state). Never throws: unknown values drop to the
+ * `/sites/rpn/reviews/?status=&subject=&cursor=` (the URL is the state). Never throws: unknown values drop to the
  * defaults. Mirrors rockypoint-net `apps/web/src/lib/admin/review-query.ts`.
  */
 export const reviewQueueQuery = z.object({
@@ -73,13 +73,33 @@ export const reviewQueueApiQuery = (view: ReviewQueueView) => ({
   limit: REVIEW_PAGE_SIZE,
 });
 
-/** `/sites/rpn/` plus non-default params in a fixed order (status, subject, cursor), so links stay canonical. */
+/** `/sites/rpn/reviews/` plus non-default params in a fixed order (status, subject, cursor), so links stay canonical. */
 export const reviewQueueHref = (view: Partial<ReviewQueueView>): string =>
-  hrefOf("/sites/rpn/", [
+  hrefOf("/sites/rpn/reviews/", [
     ["status", view.status === "open" ? "" : view.status],
     ["subject", view.subject],
     ["cursor", view.cursor],
   ]);
+
+/** Params that marked a review queue URL before it moved from `/sites/rpn/` to `/sites/rpn/reviews/`. */
+const LEGACY_REVIEW_PARAMS = ["status", "subject", "cursor"];
+/** Router-internal params that never belong in a redirect target. */
+const INTERNAL_PARAMS = ["qaction", "qloaders", "qfunc", "qdata"];
+
+/**
+ * Plan D6: an old review queue link (`/sites/rpn/?status=…`, `?subject=`, `?cursor=`) → the same query on
+ * `/sites/rpn/reviews/` (301). Null for anything else, including every path below `/sites/rpn/`, so a
+ * redirect built on it can't loop.
+ */
+export function legacyReviewQueueRedirect(url: URL): string | null {
+  const path = url.pathname.replace(/\/+$/, "");
+  if (path !== "/sites/rpn") return null;
+  if (!LEGACY_REVIEW_PARAMS.some((key) => url.searchParams.has(key)))
+    return null;
+  const params = new URLSearchParams(url.search);
+  for (const key of INTERNAL_PARAMS) params.delete(key);
+  return `/sites/rpn/reviews/?${params.toString()}`;
+}
 
 export const ESCAPIA_ASSIGNEE_FILTERS = ["", "unassigned", "me"] as const;
 

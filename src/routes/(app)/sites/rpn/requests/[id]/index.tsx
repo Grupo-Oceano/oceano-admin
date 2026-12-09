@@ -189,7 +189,7 @@ export default component$(() => {
   const { request, error } = page.value;
   const back = (
     <Link
-      href="/sites/rpn/"
+      href="/sites/rpn/reviews/"
       class="inline-flex items-center gap-1 px-1 text-sm font-medium text-gray-600 hover:text-sky-700 dark:text-gray-300 dark:hover:text-sky-300"
     >
       <span class="material-symbols-rounded text-base" aria-hidden="true">
