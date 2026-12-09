@@ -1,5 +1,7 @@
 import { component$ } from "@qwik.dev/core";
 import { Link, routeLoader$, type DocumentHead } from "@qwik.dev/router";
+import Fact from "~/components/modules/rpn/Fact";
+import ReviewHistory from "~/components/modules/rpn/ReviewHistory";
 import {
   Alert,
   Avatar,
@@ -13,15 +15,12 @@ import {
 import type {
   AdminPartnerDetail,
   AdminPartnerListingItem,
-  AdminReviewHistoryItem,
 } from "~/features/rpn/contract";
 import {
   labelOf,
-  LISTING_TYPE_LABEL,
+  LISTING_TYPE_SINGULAR,
   PARTNER_STATES,
   partnerStateTone,
-  REQUEST_STATUS,
-  requestTone,
   STRATEGY_SHORT,
 } from "~/features/rpn/labels";
 import {
@@ -40,23 +39,6 @@ const label =
   "text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400";
 const link =
   "font-medium text-sky-700 hover:underline dark:text-sky-300 break-all";
-
-/** A label/value pair in a `<dl>`; an empty value shows a muted dash. */
-const Fact = component$<{
-  term: string;
-  value?: string | null;
-  testId?: string;
-}>(({ term, value, testId }) => (
-  <div class="min-w-0">
-    <dt class="text-sm text-gray-500 dark:text-gray-400">{term}</dt>
-    <dd
-      class="font-medium break-words text-gray-900 dark:text-white"
-      data-testid={testId}
-    >
-      {value || <span class="text-gray-400 dark:text-gray-500">—</span>}
-    </dd>
-  </div>
-));
 
 const Company = component$<{ partner: AdminPartnerDetail }>(({ partner }) => {
   const website = externalHref(partner.website);
@@ -171,34 +153,6 @@ const Company = component$<{ partner: AdminPartnerDetail }>(({ partner }) => {
   );
 });
 
-const HistoryItem = component$<{ item: AdminReviewHistoryItem }>(({ item }) => (
-  <li
-    class="flex flex-col gap-2 py-3 first:pt-0 last:pb-0"
-    data-testid={`partner-history-${item.id}`}
-  >
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <Link
-        href={`/sites/rpn/requests/${item.id}/`}
-        class="text-sm font-medium text-sky-700 hover:underline dark:text-sky-300"
-      >
-        Sent {formatDateTime(item.createdAt)}
-      </Link>
-      <Badge tone={requestTone(item.status)}>
-        {labelOf(REQUEST_STATUS, item.status)}
-      </Badge>
-    </div>
-    {item.reviewedAt && (
-      <p class="text-sm text-gray-500 dark:text-gray-400">
-        Decided {formatDateTime(item.reviewedAt)}
-        {item.reviewer && ` by ${item.reviewer.name || item.reviewer.email}`}
-      </p>
-    )}
-    {item.reviewNotes && (
-      <p class="text-sm whitespace-pre-line">{item.reviewNotes}</p>
-    )}
-  </li>
-));
-
 const ReviewState = component$<{ partner: AdminPartnerDetail }>(
   ({ partner }) => {
     const open = openRequestOf(partner.reviewHistory);
@@ -227,11 +181,10 @@ const ReviewState = component$<{ partner: AdminPartnerDetail }>(
             This company hasn't sent its profile for review yet.
           </p>
         ) : (
-          <ol class="flex flex-col divide-y divide-gray-200 dark:divide-gray-700">
-            {partner.reviewHistory.map((item) => (
-              <HistoryItem key={item.id} item={item} />
-            ))}
-          </ol>
+          <ReviewHistory
+            items={partner.reviewHistory}
+            testId="partner-history"
+          />
         )}
       </section>
     );
@@ -246,7 +199,7 @@ const ListingName = component$<{ row: AdminPartnerListingItem }>(({ row }) => (
   >
     <span class="truncate">{row.name}</span>
     <span class="text-xs font-normal text-gray-500 dark:text-gray-400">
-      {labelOf(LISTING_TYPE_LABEL, row.type)}
+      {labelOf(LISTING_TYPE_SINGULAR, row.type)}
     </span>
   </Link>
 ));

@@ -176,3 +176,12 @@ export const partnerStateTone = (state: AdminPartnerState | string) =>
       : state === "archived"
         ? "muted"
         : "warning";
+
+/** One listing's type (the Type column and detail header). */
+export const LISTING_TYPE_SINGULAR: Record<ListingType, string> = {
+  property: "Property",
+  restaurant: "Restaurant",
+  leisure: "Activity",
+  event: "Event",
+  attraction: "Attraction",
+};

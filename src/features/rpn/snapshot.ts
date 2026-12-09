@@ -24,6 +24,19 @@ export type CompanySnapshot = z.infer<typeof companySnapshot>;
 
 const time = z.string();
 
+/** `properties.house_rules` (HouseRulesV1, the intake's rules block); `schemaVersion` is not laid out. */
+export const houseRulesSnapshot = z.object({
+  checkInTime: time,
+  checkOutTime: time,
+  minNights: z.number().nullish(),
+  petsAllowed: z.boolean(),
+  smokingAllowed: z.boolean(),
+  eventsAllowed: z.boolean(),
+  quietHours: z.object({ from: time, to: time }).nullish(),
+  notes: optionalText,
+});
+export type HouseRulesSnapshot = z.infer<typeof houseRulesSnapshot>;
+
 export const propertySnapshot = z.object({
   schemaVersion: z.literal(1),
   name: text,
@@ -45,16 +58,7 @@ export const propertySnapshot = z.object({
   beds: z.array(z.object({ type: z.string(), count: z.number() })).nullish(),
   escapiaUnitTypeId: optionalText,
   amenityCodes: z.array(z.string()),
-  houseRules: z.object({
-    checkInTime: time,
-    checkOutTime: time,
-    minNights: z.number().nullish(),
-    petsAllowed: z.boolean(),
-    smokingAllowed: z.boolean(),
-    eventsAllowed: z.boolean(),
-    quietHours: z.object({ from: time, to: time }).nullish(),
-    notes: optionalText,
-  }),
+  houseRules: houseRulesSnapshot,
   contact: z.object({
     phone: optionalText,
     whatsapp: optionalText,
@@ -110,4 +114,34 @@ export const requestedStrategyOf = (snapshot: unknown): string | undefined => {
   return value === "self_managed" || value === "oceano_managed"
     ? value
     : undefined;
+};
+
+/** A label/value row of a snapshot section (`RequestSnapshot`'s `SnapshotSection`). */
+export type SnapshotRow = {
+  label: string;
+  value: string | number | null | undefined;
+  chips?: string[];
+};
+
+const yesNo = (v: boolean) => (v ? "Yes" : "No");
+
+/** The house rules block as rows: the request page and listing detail lay it out the same way. */
+export const houseRulesRows = (r: HouseRulesSnapshot): SnapshotRow[] => [
+  { label: "Check-in", value: r.checkInTime },
+  { label: "Check-out", value: r.checkOutTime },
+  { label: "Minimum nights", value: r.minNights },
+  { label: "Pets allowed", value: yesNo(r.petsAllowed) },
+  { label: "Smoking allowed", value: yesNo(r.smokingAllowed) },
+  { label: "Events allowed", value: yesNo(r.eventsAllowed) },
+  {
+    label: "Quiet hours",
+    value: r.quietHours ? `${r.quietHours.from} to ${r.quietHours.to}` : null,
+  },
+  { label: "Notes", value: r.notes },
+];
+
+/** Stored house rules as rows, or null when they don't parse (the caller shows raw JSON). */
+export const describeHouseRules = (value: unknown): SnapshotRow[] | null => {
+  const parsed = houseRulesSnapshot.safeParse(value);
+  return parsed.success ? houseRulesRows(parsed.data) : null;
 };

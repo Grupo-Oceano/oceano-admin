@@ -3,20 +3,21 @@ import { component$ } from "@qwik.dev/core";
 import { Badge, card } from "~/components/ui";
 import type { ReviewSubject } from "~/features/rpn/contract";
 import { labelOf, STRATEGIES } from "~/features/rpn/labels";
-import { describeSnapshot, formatPriceFrom } from "~/features/rpn/snapshot";
+import {
+  describeSnapshot,
+  formatPriceFrom,
+  houseRulesRows,
+  type SnapshotRow,
+} from "~/features/rpn/snapshot";
 
-type Row = {
-  label: string;
-  value: string | number | null | undefined;
-  chips?: string[];
-};
+type Row = SnapshotRow;
 
 const NONE = "Not provided";
 const or = (v: string | number | null | undefined) =>
   v === undefined || v === null || v === "" ? NONE : v;
-const yesNo = (v: boolean) => (v ? "Yes" : "No");
 
-const Section = component$<{ title: string; rows: Row[] }>(
+/** A titled card of label/value rows (also used by listing detail for house rules). */
+export const SnapshotSection = component$<{ title: string; rows: Row[] }>(
   ({ title, rows }) => (
     <section class={card({ class: "p-5" })}>
       <h3 class="text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">
@@ -72,7 +73,7 @@ export default component$<{ subject: ReviewSubject; snapshot: unknown }>(
     if (view.kind === "company") {
       const c = view.data;
       return (
-        <Section
+        <SnapshotSection
           title="Company profile"
           rows={[
             { label: "Company name", value: c.companyName },
@@ -87,10 +88,9 @@ export default component$<{ subject: ReviewSubject; snapshot: unknown }>(
     }
 
     const p = view.data;
-    const r = p.houseRules;
     return (
       <div class="flex flex-col gap-4">
-        <Section
+        <SnapshotSection
           title="Basics"
           rows={[
             { label: "Name", value: p.name },
@@ -106,7 +106,7 @@ export default component$<{ subject: ReviewSubject; snapshot: unknown }>(
             { label: "Description", value: p.description },
           ]}
         />
-        <Section
+        <SnapshotSection
           title="Location"
           rows={[
             { label: "Street", value: p.address.street },
@@ -119,7 +119,7 @@ export default component$<{ subject: ReviewSubject; snapshot: unknown }>(
             { label: "Escapia location id", value: p.escapiaLocationId },
           ]}
         />
-        <Section
+        <SnapshotSection
           title="Capacity"
           rows={[
             { label: "Bedrooms", value: p.bedrooms },
@@ -136,29 +136,15 @@ export default component$<{ subject: ReviewSubject; snapshot: unknown }>(
             { label: "Escapia unit type id", value: p.escapiaUnitTypeId },
           ]}
         />
-        <Section
+        <SnapshotSection
           title="Amenities"
           rows={[{ label: "Amenities", value: null, chips: p.amenityCodes }]}
         />
-        <Section
+        <SnapshotSection
           title="House rules"
-          rows={[
-            { label: "Check-in", value: r.checkInTime },
-            { label: "Check-out", value: r.checkOutTime },
-            { label: "Minimum nights", value: r.minNights },
-            { label: "Pets allowed", value: yesNo(r.petsAllowed) },
-            { label: "Smoking allowed", value: yesNo(r.smokingAllowed) },
-            { label: "Events allowed", value: yesNo(r.eventsAllowed) },
-            {
-              label: "Quiet hours",
-              value: r.quietHours
-                ? `${r.quietHours.from} to ${r.quietHours.to}`
-                : null,
-            },
-            { label: "Notes", value: r.notes },
-          ]}
+          rows={houseRulesRows(p.houseRules)}
         />
-        <Section
+        <SnapshotSection
           title="Guest contact"
           rows={[
             { label: "Phone", value: p.contact.phone },
@@ -166,7 +152,7 @@ export default component$<{ subject: ReviewSubject; snapshot: unknown }>(
             { label: "Email", value: p.contact.email },
           ]}
         />
-        <Section
+        <SnapshotSection
           title="Management"
           rows={[
             {
